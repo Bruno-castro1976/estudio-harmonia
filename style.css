@@ -1,0 +1,40 @@
+:root {
+    --bg-color: #1a1a1a;
+    --panel-color: #2d2d2d;
+    --accent-color: #ff4757;
+    --text-color: #f1f2f6;
+}
+
+body {
+    margin: 0; font-family: sans-serif;
+    background-color: var(--bg-color); color: var(--text-color);
+    overflow: hidden; touch-action: manipulation;
+}
+
+#app-container { display: flex; flex-direction: column; height: 100vh; padding: 10px; }
+
+#controls { 
+    display: flex; justify-content: space-between; padding: 10px; 
+    background: var(--panel-color); border-radius: 8px; align-items: center;
+}
+
+button { padding: 8px 15px; cursor: pointer; border: none; border-radius: 4px; font-weight: bold; }
+button.active { background: var(--accent-color); color: white; }
+
+#export-midi { background: #f39c12; color: white; }
+
+#circle-section { flex-grow: 1; display: flex; justify-content: center; align-items: center; }
+.circle-container { width: 350px; height: 350px; position: relative; }
+
+#timeline { 
+    height: 60px; background: #000; margin: 10px 0; border-radius: 5px; 
+    display: flex; align-items: center; padding: 0 10px; overflow-x: auto;
+}
+
+#piano-keyboard { display: flex; justify-content: center; height: 120px; }
+.key { width: 35px; height: 100%; border: 1px solid #000; background: white; cursor: pointer; }
+.key.black { width: 25px; height: 60%; background: #333; margin: 0 -12.5px; z-index: 2; }
+.key.playing { background: #ff4757 !important; }
+
+.chord-sector { cursor: pointer; transition: 0.2s; }
+.chord-sector:hover { filter: brightness(1.2); }

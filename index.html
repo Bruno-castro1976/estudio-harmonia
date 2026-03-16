@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Circle Harmony Studio</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main id="app-container">
+        <header id="controls">
+            <div class="instrument-selector">
+                <button id="pad-btn" class="active">🎹 Pad</button>
+                <button id="guitar-btn">🎸 Violão</button>
+            </div>
+            <div class="transport">
+                <button id="rec-btn">● REC</button>
+                <button id="export-midi">💾 Exportar MIDI</button>
+                <input type="number" id="bpm" value="120" min="40" max="220"> <span>BPM</span>
+            </div>
+        </header>
+
+        <section id="circle-section">
+            <div class="circle-container">
+                <svg viewBox="0 0 400 400" id="svg-circle">
+                    <g id="rotating-overlay" style="transition: transform 0.5s; transform-origin: 200px 200px;">
+                        <path d="M150,30 L250,30 L230,150 L170,150 Z" fill="rgba(255,255,255,0.2)" stroke="white" stroke-width="2"/>
+                    </g>
+                    <g class="chord-sector" data-chord="C" onclick="playChordWithStyle('C')">
+                        <path d="M200,20 A180,180 0 0,1 290,60 L245,120 A55,55 0 0,0 200,95 Z" fill="#4a90e2"/>
+                        <text x="190" y="70" fill="white" font-weight="bold">C</text>
+                    </g>
+                    <g class="chord-sector" data-chord="G" transform="rotate(30, 200, 200)" onclick="playChordWithStyle('G')">
+                        <path d="M200,20 A180,180 0 0,1 290,60 L245,120 A55,55 0 0,0 200,95 Z" fill="#4a90e2"/>
+                        <text x="190" y="70" fill="white" font-weight="bold">G</text>
+                    </g>
+                </svg>
+            </div>
+        </section>
+
+        <section id="timeline">
+            <div id="recorded-sequence">Aguardando gravação...</div>
+        </section>
+
+        <footer id="keyboard-container">
+            <div id="piano-keyboard"></div>
+        </footer>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/midi-writer-js@2.1.4/browser/index.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
