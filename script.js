@@ -1,96 +1,122 @@
-// CONFIGURAÇÃO DE ÁUDIO (Tone.js)
+// --- CONFIGURAÇÃO DE ÁUDIO ---
 const padSynth = new Tone.PolySynth(Tone.Synth).toDestination();
-padSynth.set({ envelope: { attack: 0.8, release: 1.5 }, oscillator: { type: "triangle" } });
-
 const guitarSynth = new Tone.PolySynth(Tone.Synth).toDestination();
-guitarSynth.set({ envelope: { attack: 0.01, decay: 0.4, sustain: 0.1, release: 1 } });
-
 let currentSynth = padSynth;
-let isRecording = false;
-let recordedEvents = [];
 
-// DICIONÁRIO COMPLETO DO CÍRCULO (12 Notas e Graus)
-const keyData = {
-    "C":  { notes: ["C4", "E4", "G4"], angle: 0 },
-    "G":  { notes: ["G3", "B3", "D4"], angle: 30 },
-    "D":  { notes: ["D3", "F#3", "A3"], angle: 60 },
-    "A":  { notes: ["A3", "C#4", "E4"], angle: 90 },
-    "E":  { notes: ["E3", "G#3", "B3"], angle: 120 },
-    "B":  { notes: ["B2", "D#3", "F#3"], angle: 150 },
-    "F#": { notes: ["F#2", "A#2", "C#3"], angle: 180 },
-    "Db": { notes: ["Db3", "F3", "Ab3"], angle: 210 },
-    "Ab": { notes: ["Ab2", "C3", "Eb3"], angle: 240 },
-    "Eb": { notes: ["Eb3", "G3", "Bb3"], angle: 270 },
-    "Bb": { notes: ["Bb2", "D3", "F3"], angle: 300 },
-    "F":  { notes: ["F3", "A3", "C4"], angle: 330 }
+// Controlo de Volume
+document.getElementById('master-volume').oninput = (e) => {
+    Tone.Destination.volume.value = e.target.value;
 };
 
-// CRIAR O TECLADO DINÂMICO
-const piano = document.getElementById('piano-keyboard');
-const notesArr = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+// --- BASE DE DADOS DE NOTAS E ACORDES ---
+const keys = ["C", "G", "D", "A", "E", "B", "F#", "Db", "Ab", "Eb", "Bb", "F"];
+const chordData = {
+    "C": ["C4", "E4", "G4"], "G": ["G3", "B3", "D4"], "D": ["D3", "F#3", "A3"],
+    "A": ["A3", "C#4", "E4"], "E": ["E3", "G#3", "B3"], "B": ["B2", "D#3", "F#3"],
+    "F#": ["F#2", "A#2", "C#3"], "Db": ["Db3", "F3", "Ab3"], "Ab": ["Ab2", "C3", "Eb3"],
+    "Eb": ["Eb3", "G3", "Bb3"], "Bb": ["Bb2", "D3", "F3"], "F": ["F3", "A3", "C4"]
+};
 
-[3, 4].forEach(octave => {
-    notesArr.forEach(note => {
+// --- MOTOR DE GRAVAÇÃO (TRACK) ---
+let isRecording = false;
+let recordingBuffer = []; // A nossa "Base de Dados" temporária
+let startTime;
+
+// Gerar Círculo Dinamicamente
+const sectorsContainer = document.getElementById('sectors-container');
+keys.forEach((key, i) => {
+    const angle = i * 30;
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("transform", `rotate(${angle}, 200, 200)`);
+    g.innerHTML = `
+        <path class="chord-sector" d="M200,20 A180,180 0 0,1 290,60 L245,120 A55,55 0 0,0 200,95 Z" fill="hsl(${i * 30}, 60%, 40%)"/>
+        <text x="190" y="70" fill="white" font-size="20" font-weight="bold" transform="rotate(${-angle}, 195, 70)">${key}</text>
+    `;
+    g.onclick = () => playChord(key, angle);
+    sectorsContainer.appendChild(g);
+});
+
+function playChord(name, angle) {
+    Tone.start();
+    const notes = chordData[name];
+    currentSynth.triggerAttackRelease(notes, "2n");
+    document.getElementById('rotating-overlay').style.transform = `rotate(${angle}deg)`;
+    
+    if (isRecording) {
+        const time = Tone.now() - startTime;
+        recordingBuffer.push({ notes, time, name, duration: "2n" });
+        updateTimelineView(name);
+    }
+}
+
+// Teclado
+const notesArr = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const piano = document.getElementById('piano-keyboard');
+[3, 4].forEach(oct => {
+    notesArr.forEach(n => {
         const key = document.createElement('div');
-        key.className = `key ${note.includes('#') ? 'black' : 'white'}`;
-        key.dataset.note = `${note}${octave}`;
-        key.addEventListener('mousedown', () => playNote(key.dataset.note));
-        key.addEventListener('touchstart', (e) => { e.preventDefault(); playNote(key.dataset.note); });
+        key.className = `key ${n.includes('#') ? 'black' : 'white'}`;
+        key.onmousedown = () => {
+            const note = n + oct;
+            Tone.start();
+            currentSynth.triggerAttackRelease(note, "4n");
+            if(isRecording) {
+                recordingBuffer.push({ notes: [note], time: Tone.now() - startTime, name: n, duration: "4n" });
+                updateTimelineView(n);
+            }
+        };
         piano.appendChild(key);
     });
 });
 
-function playNote(note) {
-    Tone.start();
-    currentSynth.triggerAttackRelease(note, "4n");
-    if (isRecording) recordedEvents.push({ pitch: note, duration: '4' });
-    const el = document.querySelector(`[data-note="${note}"]`);
-    if(el) {
-        el.classList.add('playing');
-        setTimeout(() => el.classList.remove('playing'), 200);
-    }
-}
-
-window.playChordWithStyle = function(name) {
-    Tone.start();
-    const data = keyData[name];
-    if(data) {
-        currentSynth.triggerAttackRelease(data.notes, "2n");
-        const overlay = document.getElementById('rotating-overlay');
-        if(overlay) overlay.style.transform = `rotate(${data.angle}deg)`;
-        if (isRecording) {
-            data.notes.forEach(n => recordedEvents.push({ pitch: n, duration: '2' }));
-        }
-    }
-}
-
-document.getElementById('pad-btn').onclick = () => {
-    currentSynth = padSynth;
-    document.getElementById('pad-btn').classList.add('active');
-    document.getElementById('guitar-btn').classList.remove('active');
-};
-
-document.getElementById('guitar-btn').onclick = () => {
-    currentSynth = guitarSynth;
-    document.getElementById('guitar-btn').classList.add('active');
-    document.getElementById('pad-btn').classList.remove('active');
-};
-
+// --- TRANSPORT (REC, STOP, PLAY) ---
 document.getElementById('rec-btn').onclick = () => {
-    isRecording = !isRecording;
-    const btn = document.getElementById('rec-btn');
-    btn.innerText = isRecording ? "■ PARAR" : "● REC";
-    btn.style.backgroundColor = isRecording ? "red" : "";
-    if(isRecording) recordedEvents = [];
+    isRecording = true;
+    recordingBuffer = [];
+    startTime = Tone.now();
+    document.getElementById('recorded-sequence').innerHTML = '';
+    document.getElementById('rec-btn').style.color = "red";
 };
 
+document.getElementById('stop-btn').onclick = () => {
+    isRecording = false;
+    document.getElementById('rec-btn').style.color = "white";
+    Tone.Transport.stop();
+};
+
+document.getElementById('play-btn').onclick = () => {
+    Tone.start();
+    const now = Tone.now();
+    recordingBuffer.forEach(event => {
+        currentSynth.triggerAttackRelease(event.notes, event.duration, now + event.time);
+    });
+};
+
+function updateTimelineView(name) {
+    const item = document.createElement('span');
+    item.className = 'timeline-item';
+    item.innerText = name;
+    document.getElementById('recorded-sequence').appendChild(item);
+}
+
+// --- EXPORTAR MIDI ---
 document.getElementById('export-midi').onclick = () => {
-    if(recordedEvents.length === 0) return alert("Grava algo primeiro!");
+    if (recordingBuffer.length === 0) return alert("Nada gravado!");
     const track = new MidiWriter.Track();
-    recordedEvents.forEach(e => track.addEvent(new MidiWriter.NoteEvent(e)));
+    recordingBuffer.forEach(ev => {
+        track.addEvent(new MidiWriter.NoteEvent({ pitch: ev.notes, duration: '4' }));
+    });
     const write = new MidiWriter.Writer(track);
     const link = document.createElement('a');
     link.href = write.dataUri();
-    link.download = 'minha_musica.mid';
+    link.download = 'estudio_record.mid';
     link.click();
 };
+
+// Seleção de Instrumento
+document.getElementById('pad-btn').onclick = () => { currentSynth = padSynth; toggleActive('pad-btn'); };
+document.getElementById('guitar-btn').onclick = () => { currentSynth = guitarSynth; toggleActive('guitar-btn'); };
+function toggleActive(id) {
+    document.getElementById('pad-btn').classList.toggle('active', id === 'pad-btn');
+    document.getElementById('guitar-btn').classList.toggle('active', id === 'guitar-btn');
+}
