@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Circle Harmony Studio</title>
+    <title>Circle Harmony Studio Pro</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,10 +13,17 @@
                 <button id="pad-btn" class="active">🎹 Pad</button>
                 <button id="guitar-btn">🎸 Violão</button>
             </div>
+            
+            <div class="volume-control">
+                <span>VOL</span>
+                <input type="range" id="master-volume" min="-60" max="0" value="-12">
+            </div>
+
             <div class="transport">
                 <button id="rec-btn">● REC</button>
-                <button id="export-midi">💾 Exportar MIDI</button>
-                <input type="number" id="bpm" value="120" min="40" max="220"> <span>BPM</span>
+                <button id="stop-btn">■ STOP</button>
+                <button id="play-btn">▶ PLAY</button>
+                <button id="export-midi">💾 MIDI</button>
             </div>
         </header>
 
@@ -24,22 +31,17 @@
             <div class="circle-container">
                 <svg viewBox="0 0 400 400" id="svg-circle">
                     <g id="rotating-overlay" style="transition: transform 0.5s; transform-origin: 200px 200px;">
-                        <path d="M150,30 L250,30 L230,150 L170,150 Z" fill="rgba(255,255,255,0.2)" stroke="white" stroke-width="2"/>
+                        <path d="M160,20 L240,20 L225,140 L175,140 Z" fill="rgba(255,255,255,0.15)" stroke="cyan" stroke-width="2"/>
                     </g>
-                    <g class="chord-sector" data-chord="C" onclick="playChordWithStyle('C')">
-                        <path d="M200,20 A180,180 0 0,1 290,60 L245,120 A55,55 0 0,0 200,95 Z" fill="#4a90e2"/>
-                        <text x="190" y="70" fill="white" font-weight="bold">C</text>
-                    </g>
-                    <g class="chord-sector" data-chord="G" transform="rotate(30, 200, 200)" onclick="playChordWithStyle('G')">
-                        <path d="M200,20 A180,180 0 0,1 290,60 L245,120 A55,55 0 0,0 200,95 Z" fill="#4a90e2"/>
-                        <text x="190" y="70" fill="white" font-weight="bold">G</text>
-                    </g>
+                    <g id="sectors-container"></g>
                 </svg>
             </div>
         </section>
 
         <section id="timeline">
-            <div id="recorded-sequence">Aguardando gravação...</div>
+            <div id="recorded-sequence">
+                <div id="track-indicator"></div>
+            </div>
         </section>
 
         <footer id="keyboard-container">
